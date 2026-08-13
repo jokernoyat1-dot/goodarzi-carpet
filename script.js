@@ -8,253 +8,175 @@ const empty = document.querySelector("#empty");
 
 let carpets = [];
 
-async function loadCarpets() {
-  grid.innerHTML = `
-    <div style="padding:30px;text-align:center">
-      در حال بارگذاری مجموعه...
-    </div>
-  `;
+async function loadCarpets(){
 
-  try {
-    const response = await fetch(
-      `${SUPABASE_URL}/rest/v1/carpets?select=*`,
-      {
-        method: "GET",
-        headers: {
-          apikey: SUPABASE_KEY,
-          Authorization: `Bearer ${SUPABASE_KEY}`
-        }
-      }
-    );
+try{
 
-    if (!response.ok) {
-      throw new Error("خطا در دریافت اطلاعات فرش‌ها");
-    }
+const res = await fetch(
+`${SUPABASE_URL}/rest/v1/carpets?select=*`,
+{
+headers:{
+apikey:SUPABASE_KEY,
+Authorization:`Bearer ${SUPABASE_KEY}`
+}
+});
 
-    const data = await response.json();
+if(!res.ok) throw new Error();
 
-    carpets = data.map((c, index) => ({
-      id: c.id || `G-${String(index + 1).padStart(2, "0")}`,
-      title: c.title || c.name || `فرش شماره ${String(index + 1).padStart(2, "0")}`,
-      image: c.image || c.image_url || `images/carpet-${String(index + 1).padStart(2, "0")}.jpg`,
-      status: c.status || "available",
-      price: c.price || "برای استعلام",
-      size: c.size || "—",
-      row: c.row || c.reg || "—",
-      material: c.material || "—",
-      color: c.color || "—",
-      dye: c.dye || "—",
-      description:
-        c.description ||
-        "اطلاعات این فرش هنوز وارد نشده است."
-    }));
+const data = await res.json();
 
-    render();
+carpets = data.map(c=>({
 
-  } catch (error) {
+id:c.id,
 
-    console.error(error);
+title:c.name,
 
-    grid.innerHTML = `
-      <div style="padding:30px;text-align:center">
-        <h3>امکان دریافت مجموعه وجود ندارد</h3>
-        <p>لطفاً اتصال اینترنت را بررسی کنید.</p>
-      </div>
-    `;
+image:c.image_url || "images/no-image.jpg",
 
-    empty.hidden = true;
-  }
+status:c.status || "available",
+
+price:c.price || "برای استعلام",
+
+size:c.size || "—",
+
+row:c.density || "—",
+
+material:c.material || "—",
+
+color:c.color || "—",
+
+dye:c.dye_type || "—",
+
+design:c.design || "—",
+
+description:c.description || "اطلاعاتی ثبت نشده است"
+
+}));
+
+render();
+
+}catch(e){
+
+console.log(e);
+
+grid.innerHTML="<h3>خطا در دریافت اطلاعات</h3>";
+
+}
+
 }
 
 
-function render() {
+function render(){
 
-  const q = search.value.trim().toLowerCase();
-  const f = filter.value;
-
-  const results = carpets.filter(c => {
-
-    const matchesFilter =
-      f === "all" || c.status === f;
-
-    const text = `
-      ${c.title}
-      ${c.id}
-      ${c.color}
-      ${c.material}
-      ${c.description}
-    `.toLowerCase();
-
-    return matchesFilter && text.includes(q);
-  });
+let q=search.value.toLowerCase();
+let f=filter.value;
 
 
-  grid.innerHTML = results.map(c => `
+let list=carpets.filter(c=>
 
-    <article
-      class="card"
-      data-id="${escapeHtml(c.id)}"
-    >
+(f==="all" || c.status===f)
 
-      <div
-        class="card-img"
-        style="background-image:url('${escapeHtml(c.image)}')"
-      >
+&&
 
-        <span class="status">
-          ${
-            c.status === "sold"
-              ? "فروخته شده"
-              : "موجود"
-          }
-        </span>
+`${c.title}${c.color}${c.material}${c.design}`
+.toLowerCase()
+.includes(q)
 
-      </div>
-
-      <div class="card-body">
-
-        <h3>
-          ${escapeHtml(c.title)}
-        </h3>
-
-        <div class="card-meta">
-
-          <span>
-            ${escapeHtml(c.size)}
-          </span>
-
-          <span>
-            ${escapeHtml(c.row)}
-          </span>
-
-        </div>
-
-        <div class="price">
-          ${escapeHtml(c.price)}
-        </div>
-
-      </div>
-
-    </article>
-
-  `).join("");
+);
 
 
-  empty.hidden = results.length > 0;
+grid.innerHTML=list.map(c=>`
+
+<article class="card" data-id="${c.id}">
+
+<div class="card-img"
+style="background-image:url('${c.image}')">
+
+<span class="status">
+${c.status==="sold"?"فروخته شده":"موجود"}
+</span>
+
+</div>
+
+<div class="card-body">
+
+<h3>${c.title}</h3>
+
+<div class="card-meta">
+<span>${c.size}</span>
+<span>${c.row} رج</span>
+</div>
+
+<div class="price">
+${c.price}
+</div>
+
+</div>
+
+</article>
+
+`).join("");
 
 
-  document
-    .querySelectorAll(".card")
-    .forEach(card => {
+empty.hidden=list.length>0;
 
-      card.onclick = () =>
-        openModal(card.dataset.id);
 
-    });
+document.querySelectorAll(".card")
+.forEach(x=>x.onclick=()=>openModal(x.dataset.id));
+
 }
 
 
-function openModal(id) {
 
-  const c = carpets.find(
-    item => String(item.id) === String(id)
-  );
+function openModal(id){
 
-  if (!c) return;
+let c=carpets.find(x=>x.id==id);
 
-
-  const image = document.querySelector("#mimg");
-
-  image.src = c.image;
-
-  image.onerror = () => {
-    image.style.display = "none";
-  };
-
-  image.onload = () => {
-    image.style.display = "block";
-  };
+if(!c)return;
 
 
-  document.querySelector("#mcode").textContent =
-    c.id;
-
-  document.querySelector("#mtitle").textContent =
-    c.title;
-
-  document.querySelector("#mdesc").textContent =
-    c.description;
-
-  document.querySelector("#mprice").textContent =
-    c.price;
+document.querySelector("#mimg").src=c.image;
+document.querySelector("#mcode").textContent=c.id;
+document.querySelector("#mtitle").textContent=c.title;
+document.querySelector("#mdesc").textContent=c.description;
+document.querySelector("#mprice").textContent=c.price;
 
 
-  document.querySelector("#mspecs").innerHTML = [
+document.querySelector("#mspecs").innerHTML=`
 
-    ["ابعاد", c.size],
+<div><b>ابعاد</b>${c.size}</div>
+<div><b>رج</b>${c.row}</div>
+<div><b>جنس</b>${c.material}</div>
+<div><b>رنگ</b>${c.color}</div>
+<div><b>طرح</b>${c.design}</div>
+<div><b>رنگرزی</b>${c.dye}</div>
 
-    ["رج", c.row],
-
-    ["جنس", c.material],
-
-    ["رنگ", c.color],
-
-    ["رنگرزی", c.dye]
-
-  ].map(x => `
-
-    <div>
-      <b>${escapeHtml(x[0])}</b>
-      ${escapeHtml(x[1])}
-    </div>
-
-  `).join("");
+`;
 
 
-  document
-    .querySelector("#modal")
-    .classList.add("show");
+document.querySelector("#modal")
+.classList.add("show");
+
 }
 
 
-function closeModal() {
 
-  document
-    .querySelector("#modal")
-    .classList.remove("show");
+function closeModal(){
+
+document.querySelector("#modal")
+.classList.remove("show");
+
 }
 
 
-function escapeHtml(value) {
+document.querySelector("#close").onclick=closeModal;
+document.querySelector(".backdrop").onclick=closeModal;
 
-  return String(value ?? "")
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#039;");
-}
+search.oninput=render;
+filter.onchange=render;
 
+document.querySelector("#year").textContent=
+new Date().getFullYear();
 
-/* رویدادها */
-
-document
-  .querySelector("#close")
-  .onclick = closeModal;
-
-document
-  .querySelector(".backdrop")
-  .onclick = closeModal;
-
-search.oninput = render;
-
-filter.onchange = render;
-
-document
-  .querySelector("#year")
-  .textContent = new Date().getFullYear();
-
-
-/* شروع */
 
 loadCarpets();
