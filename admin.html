@@ -3,98 +3,58 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-
   <title>مدیریت فرش گودرزی</title>
 
   <link rel="stylesheet" href="admin.css">
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 
 <body>
 
 <div class="login" id="login">
   <div class="panel">
-
     <div class="seal">G</div>
 
     <h1>پنل مدیریت</h1>
-
     <p>مدیریت مجموعه فرش گودرزی</p>
 
-    <input
-      id="email"
-      type="email"
-      placeholder="ایمیل"
-      autocomplete="email"
-    >
-
-    <input
-      id="password"
-      type="password"
-      placeholder="رمز عبور"
-      autocomplete="current-password"
-    >
+    <input id="email" type="email" placeholder="ایمیل">
+    <input id="password" type="password" placeholder="رمز عبور">
 
     <button id="loginBtn">ورود</button>
 
     <small id="loginMessage"></small>
-
   </div>
 </div>
-
 
 <div class="app" id="app">
 
   <aside>
-
     <h2>فرش گودرزی</h2>
-
     <p>ADMIN PANEL</p>
 
-    <button data-view="carpets">
-      فرش‌ها
-    </button>
-
-    <button data-view="content">
-      اطلاعات سایت
-    </button>
-
-    <button id="logout">
-      خروج
-    </button>
-
+    <button data-view="carpets">فرش‌ها</button>
+    <button data-view="content">اطلاعات سایت</button>
+    <button id="logout">خروج</button>
   </aside>
-
 
   <main>
 
     <header>
-
       <div>
         <h1 id="viewTitle">فرش‌ها</h1>
-
-        <p id="viewSubtitle">
-          مدیریت مجموعه فرش‌های گودرزی
-        </p>
+        <p id="viewSubtitle">مدیریت مجموعه فرش‌های گودرزی</p>
       </div>
 
-      <button id="new">
-        + افزودن فرش
-      </button>
-
+      <button id="new">+ افزودن فرش</button>
     </header>
 
-
     <section id="carpetsView">
-
       <section id="list"></section>
-
     </section>
 
-
-    <section
-      id="contentView"
-      style="display:none"
-    >
+    <section id="contentView" style="display:none">
 
       <div class="content-form">
 
@@ -128,40 +88,17 @@
           <input id="instagram" type="text">
         </label>
 
-        <button id="saveContent">
-          ذخیره اطلاعات
-        </button>
+        <button id="saveContent">ذخیره اطلاعات</button>
 
       </div>
 
     </section>
 
   </main>
-
 </div>
 
-
-<script type="module">
-
-import { createClient }
-from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
-
-window.supabaseClient = createClient(
-  "https://pgeyoytjazxbfebygeld.supabase.co",
-  "sb_publishable_T2HgbIxSKoTjZ52Yefxn4g_3H2Hdv9R"
-);
-
-const script = document.createElement("script");
-
-script.src = "admin.js";
-
-script.onload = () => {
-  console.log("Admin panel loaded");
-};
-
-document.body.appendChild(script);
-
-</script>
+<!-- v=3 باعث می‌شود نسخه قدیمی از حافظه مرورگر استفاده نشود -->
+<script src="admin.js?v=3"></script>
 
 </body>
 </html>
