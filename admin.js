@@ -1,10 +1,4 @@
-const SUPABASE_URL = "https://pgeyoytjazxbfebygeld.supabase.co";
-const SUPABASE_KEY = "sb_publishable_T2HgbIxSKoTjZ52Yefxn4g_3H2Hdv9R";
-
-const client = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
-);
+const client = window.supabaseClient;
 
 const login = document.getElementById("login");
 const app = document.getElementById("app");
@@ -14,7 +8,9 @@ const message = document.getElementById("loginMessage");
 async function start() {
   const { data } = await client.auth.getSession();
 
-  if (data.session) openApp();
+  if (data.session) {
+    openApp();
+  }
 }
 
 function openApp() {
@@ -93,6 +89,7 @@ async function loadCarpets() {
     <div class="item">
       <div>
         <b>${safe(x.name || "بدون نام")}</b>
+
         <div class="muted">
           ${safe(x.price || "برای استعلام")}
           ·
@@ -101,8 +98,15 @@ async function loadCarpets() {
       </div>
 
       <div>
-        <button onclick="editCarpet('${x.id}')">ویرایش</button>
-        <button class="delete" onclick="deleteCarpet('${x.id}')">حذف</button>
+        <button onclick="editCarpet('${x.id}')">
+          ویرایش
+        </button>
+
+        <button
+          class="delete"
+          onclick="deleteCarpet('${x.id}')">
+          حذف
+        </button>
       </div>
     </div>
   `).join("");
@@ -110,7 +114,7 @@ async function loadCarpets() {
 
 
 /* =========================
-   ADD
+   ADD CARPET
 ========================= */
 
 document.getElementById("new").onclick = async () => {
@@ -119,7 +123,10 @@ document.getElementById("new").onclick = async () => {
 
   if (!name) return;
 
-  const price = prompt("قیمت:", "برای استعلام");
+  const price = prompt(
+    "قیمت:",
+    "برای استعلام"
+  );
 
   const { error } = await client
     .from("carpets")
@@ -140,7 +147,7 @@ document.getElementById("new").onclick = async () => {
 
 
 /* =========================
-   EDIT
+   EDIT CARPET
 ========================= */
 
 window.editCarpet = async function(id) {
@@ -156,10 +163,18 @@ window.editCarpet = async function(id) {
     return;
   }
 
-  const name = prompt("نام فرش:", data.name || "");
+  const name = prompt(
+    "نام فرش:",
+    data.name || ""
+  );
+
   if (name === null) return;
 
-  const price = prompt("قیمت:", data.price || "");
+  const price = prompt(
+    "قیمت:",
+    data.price || ""
+  );
+
   if (price === null) return;
 
   const status = prompt(
@@ -179,8 +194,8 @@ window.editCarpet = async function(id) {
     .eq("id", id);
 
   if (updateError) {
-    alert("ویرایش انجام نشد.");
     console.error(updateError);
+    alert("ویرایش انجام نشد.");
     return;
   }
 
@@ -189,12 +204,14 @@ window.editCarpet = async function(id) {
 
 
 /* =========================
-   DELETE
+   DELETE CARPET
 ========================= */
 
 window.deleteCarpet = async function(id) {
 
-  if (!confirm("این فرش حذف شود؟")) return;
+  if (!confirm("این فرش حذف شود؟")) {
+    return;
+  }
 
   const { error } = await client
     .from("carpets")
@@ -202,8 +219,8 @@ window.deleteCarpet = async function(id) {
     .eq("id", id);
 
   if (error) {
-    alert("حذف انجام نشد.");
     console.error(error);
+    alert("حذف انجام نشد.");
     return;
   }
 
@@ -212,7 +229,7 @@ window.deleteCarpet = async function(id) {
 
 
 /* =========================
-   SETTINGS
+   SITE SETTINGS
 ========================= */
 
 async function loadSettings() {
@@ -228,18 +245,33 @@ async function loadSettings() {
 
   const settings = {};
 
-  (data || []).forEach(x => {
-    settings[x.key] = x.value;
+  (data || []).forEach(item => {
+    settings[item.key] = item.value;
   });
 
-  document.getElementById("aboutText").value = settings.about || "";
-  document.getElementById("doctorText").value = settings.doctor || "";
-  document.getElementById("phone").value = settings.phone || "";
-  document.getElementById("contactEmail").value = settings.email || "";
-  document.getElementById("telegram").value = settings.telegram || "";
-  document.getElementById("instagram").value = settings.instagram || "";
+  document.getElementById("aboutText").value =
+    settings.about || "";
+
+  document.getElementById("doctorText").value =
+    settings.doctor || "";
+
+  document.getElementById("phone").value =
+    settings.phone || "";
+
+  document.getElementById("contactEmail").value =
+    settings.email || "";
+
+  document.getElementById("telegram").value =
+    settings.telegram || "";
+
+  document.getElementById("instagram").value =
+    settings.instagram || "";
 }
 
+
+/* =========================
+   SAVE SITE SETTINGS
+========================= */
 
 document.getElementById("saveContent").onclick = async () => {
 
@@ -258,7 +290,7 @@ document.getElementById("saveContent").onclick = async () => {
       .from("site_settings")
       .upsert(
         {
-          key,
+          key: key,
           value: values[key]
         },
         {
@@ -294,7 +326,9 @@ document.querySelectorAll("[data-view]").forEach(button => {
       view === "content" ? "block" : "none";
 
     document.getElementById("viewTitle").textContent =
-      view === "carpets" ? "فرش‌ها" : "اطلاعات سایت";
+      view === "carpets"
+        ? "فرش‌ها"
+        : "اطلاعات سایت";
 
     document.getElementById("viewSubtitle").textContent =
       view === "carpets"
@@ -303,6 +337,10 @@ document.querySelectorAll("[data-view]").forEach(button => {
   };
 });
 
+
+/* =========================
+   SECURITY
+========================= */
 
 function safe(value) {
 
@@ -313,5 +351,6 @@ function safe(value) {
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#039;");
 }
+
 
 start();
