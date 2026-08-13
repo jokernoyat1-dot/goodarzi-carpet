@@ -1,7 +1,7 @@
 const SUPABASE_URL = "https://pgeyoytjazxbfebygeld.supabase.co";
 const SUPABASE_KEY = "sb_publishable_T2HgbIxSKoTjZ52Yefxn4g_3H2Hdv9R";
 
-const supabase = window.supabase.createClient(
+const client = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_KEY
 );
@@ -12,11 +12,9 @@ const list = document.getElementById("list");
 const message = document.getElementById("loginMessage");
 
 async function start() {
-  const { data } = await supabase.auth.getSession();
+  const { data } = await client.auth.getSession();
 
-  if (data.session) {
-    openApp();
-  }
+  if (data.session) openApp();
 }
 
 function openApp() {
@@ -27,6 +25,7 @@ function openApp() {
 }
 
 document.getElementById("loginBtn").onclick = async () => {
+
   const email = document.getElementById("email").value.trim();
   const password = document.getElementById("password").value;
 
@@ -35,13 +34,16 @@ document.getElementById("loginBtn").onclick = async () => {
     return;
   }
 
-  const { error } = await supabase.auth.signInWithPassword({
+  message.textContent = "در حال ورود...";
+
+  const { error } = await client.auth.signInWithPassword({
     email,
     password
   });
 
   if (error) {
-    message.textContent = "ایمیل یا رمز عبور اشتباه است.";
+    console.error(error);
+    message.textContent = "ورود ناموفق بود.";
     return;
   }
 
@@ -49,18 +51,20 @@ document.getElementById("loginBtn").onclick = async () => {
 };
 
 document.getElementById("logout").onclick = async () => {
-  await supabase.auth.signOut();
+  await client.auth.signOut();
   location.reload();
 };
 
 
-/* فرش ها */
+/* =========================
+   CARPETS
+========================= */
 
 async function loadCarpets() {
 
   list.innerHTML = "<p>در حال بارگذاری...</p>";
 
-  const { data, error } = await supabase
+  const { data, error } = await client
     .from("carpets")
     .select("*")
     .order("created_at", { ascending: false });
@@ -71,7 +75,7 @@ async function loadCarpets() {
     return;
   }
 
-  if (!data.length) {
+  if (!data || data.length === 0) {
     list.innerHTML = `
       <div class="item">
         <div>
@@ -87,7 +91,6 @@ async function loadCarpets() {
 
   list.innerHTML = data.map(x => `
     <div class="item">
-
       <div>
         <b>${safe(x.name || "بدون نام")}</b>
         <div class="muted">
@@ -101,13 +104,14 @@ async function loadCarpets() {
         <button onclick="editCarpet('${x.id}')">ویرایش</button>
         <button class="delete" onclick="deleteCarpet('${x.id}')">حذف</button>
       </div>
-
     </div>
   `).join("");
 }
 
 
-/* افزودن */
+/* =========================
+   ADD
+========================= */
 
 document.getElementById("new").onclick = async () => {
 
@@ -117,10 +121,10 @@ document.getElementById("new").onclick = async () => {
 
   const price = prompt("قیمت:", "برای استعلام");
 
-  const { error } = await supabase
+  const { error } = await client
     .from("carpets")
     .insert({
-      name: name,
+      name,
       price: price || "برای استعلام",
       status: "available"
     });
@@ -135,11 +139,13 @@ document.getElementById("new").onclick = async () => {
 };
 
 
-/* ویرایش */
+/* =========================
+   EDIT
+========================= */
 
 window.editCarpet = async function(id) {
 
-  const { data, error } = await supabase
+  const { data, error } = await client
     .from("carpets")
     .select("*")
     .eq("id", id)
@@ -157,13 +163,13 @@ window.editCarpet = async function(id) {
   if (price === null) return;
 
   const status = prompt(
-    "وضعیت را وارد کنید: available یا sold",
+    "وضعیت: available یا sold",
     data.status || "available"
   );
 
   if (status === null) return;
 
-  const { error: updateError } = await supabase
+  const { error: updateError } = await client
     .from("carpets")
     .update({
       name,
@@ -182,13 +188,15 @@ window.editCarpet = async function(id) {
 };
 
 
-/* حذف */
+/* =========================
+   DELETE
+========================= */
 
 window.deleteCarpet = async function(id) {
 
   if (!confirm("این فرش حذف شود؟")) return;
 
-  const { error } = await supabase
+  const { error } = await client
     .from("carpets")
     .delete()
     .eq("id", id);
@@ -203,11 +211,13 @@ window.deleteCarpet = async function(id) {
 };
 
 
-/* اطلاعات سایت */
+/* =========================
+   SETTINGS
+========================= */
 
 async function loadSettings() {
 
-  const { data, error } = await supabase
+  const { data, error } = await client
     .from("site_settings")
     .select("*");
 
@@ -216,18 +226,18 @@ async function loadSettings() {
     return;
   }
 
-  const s = {};
+  const settings = {};
 
-  data.forEach(x => {
-    s[x.key] = x.value;
+  (data || []).forEach(x => {
+    settings[x.key] = x.value;
   });
 
-  document.getElementById("aboutText").value = s.about || "";
-  document.getElementById("doctorText").value = s.doctor || "";
-  document.getElementById("phone").value = s.phone || "";
-  document.getElementById("contactEmail").value = s.email || "";
-  document.getElementById("telegram").value = s.telegram || "";
-  document.getElementById("instagram").value = s.instagram || "";
+  document.getElementById("aboutText").value = settings.about || "";
+  document.getElementById("doctorText").value = settings.doctor || "";
+  document.getElementById("phone").value = settings.phone || "";
+  document.getElementById("contactEmail").value = settings.email || "";
+  document.getElementById("telegram").value = settings.telegram || "";
+  document.getElementById("instagram").value = settings.instagram || "";
 }
 
 
@@ -244,7 +254,7 @@ document.getElementById("saveContent").onclick = async () => {
 
   for (const key in values) {
 
-    const { error } = await supabase
+    const { error } = await client
       .from("site_settings")
       .upsert(
         {
@@ -267,7 +277,9 @@ document.getElementById("saveContent").onclick = async () => {
 };
 
 
-/* منوی پنل */
+/* =========================
+   MENU
+========================= */
 
 document.querySelectorAll("[data-view]").forEach(button => {
 
@@ -293,6 +305,7 @@ document.querySelectorAll("[data-view]").forEach(button => {
 
 
 function safe(value) {
+
   return String(value)
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
