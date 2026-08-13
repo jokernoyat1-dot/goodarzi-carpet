@@ -1,4 +1,148 @@
-<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>مدیریت فرش گودرزی</title><link rel="stylesheet" href="admin.css"></head><body>
-<div class="login" id="login"><div class="panel"><div class="seal">G</div><h1>پنل مدیریت</h1><p>مدیریت مجموعه فرش گودرزی</p><input id="email" type="email" placeholder="ایمیل"><input id="password" type="password" placeholder="رمز عبور"><button id="loginBtn">ورود</button><small>نسخه نمایشی — برای نسخه عمومی، احراز هویت Supabase متصل می‌شود.</small></div></div>
-<div class="app" id="app"><aside><h2>فرش گودرزی</h2><p>ADMIN</p><button data-view="carpets">فرش‌ها</button><button data-view="content">متن سایت</button><button id="logout">خروج</button></aside><main><header><h1 id="viewTitle">فرش‌ها</h1><button id="new">+ افزودن فرش</button></header><section id="list"></section></main></div>
-<script src="admin.js"></script></body></html>
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+
+  <title>مدیریت فرش گودرزی</title>
+
+  <link rel="stylesheet" href="admin.css">
+
+  <!-- Supabase -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+
+<body>
+
+  <!-- LOGIN -->
+  <div class="login" id="login">
+    <div class="panel">
+
+      <div class="seal">G</div>
+
+      <h1>پنل مدیریت</h1>
+      <p>مدیریت مجموعه فرش گودرزی</p>
+
+      <input
+        id="email"
+        type="email"
+        placeholder="ایمیل"
+        autocomplete="email"
+      >
+
+      <input
+        id="password"
+        type="password"
+        placeholder="رمز عبور"
+        autocomplete="current-password"
+      >
+
+      <button id="loginBtn">ورود</button>
+
+      <small id="loginMessage"></small>
+
+    </div>
+  </div>
+
+
+  <!-- ADMIN APP -->
+  <div class="app" id="app">
+
+    <aside>
+
+      <h2>فرش گودرزی</h2>
+      <p>ADMIN PANEL</p>
+
+      <button data-view="carpets">
+        فرش‌ها
+      </button>
+
+      <button data-view="content">
+        اطلاعات سایت
+      </button>
+
+      <button id="logout">
+        خروج
+      </button>
+
+    </aside>
+
+
+    <main>
+
+      <header>
+
+        <div>
+          <h1 id="viewTitle">فرش‌ها</h1>
+          <p id="viewSubtitle">
+            مدیریت مجموعه فرش‌های گودرزی
+          </p>
+        </div>
+
+        <button id="new">
+          + افزودن فرش
+        </button>
+
+      </header>
+
+
+      <!-- CARPETS -->
+      <section id="carpetsView">
+
+        <div id="list"></div>
+
+      </section>
+
+
+      <!-- CONTENT -->
+      <section id="contentView" style="display:none">
+
+        <div class="content-form">
+
+          <label>
+            درباره مجموعه
+            <textarea id="aboutText" rows="6"></textarea>
+          </label>
+
+          <label>
+            درباره دکتر گودرزی
+            <textarea id="doctorText" rows="6"></textarea>
+          </label>
+
+          <label>
+            شماره تماس
+            <input id="phone" type="text">
+          </label>
+
+          <label>
+            ایمیل
+            <input id="contactEmail" type="email">
+          </label>
+
+          <label>
+            تلگرام
+            <input id="telegram" type="text">
+          </label>
+
+          <label>
+            اینستاگرام
+            <input id="instagram" type="text">
+          </label>
+
+          <button id="saveContent">
+            ذخیره اطلاعات
+          </button>
+
+        </div>
+
+      </section>
+
+    </main>
+
+  </div>
+
+
+  <script src="admin.js"></script>
+
+</body>
+</html>
