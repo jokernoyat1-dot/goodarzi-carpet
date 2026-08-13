@@ -7,142 +7,161 @@
   <title>مدیریت فرش گودرزی</title>
 
   <link rel="stylesheet" href="admin.css">
-
-  <!-- Supabase -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 
 <body>
 
-  <!-- LOGIN -->
-  <div class="login" id="login">
-    <div class="panel">
+<div class="login" id="login">
+  <div class="panel">
 
-      <div class="seal">G</div>
+    <div class="seal">G</div>
 
-      <h1>پنل مدیریت</h1>
-      <p>مدیریت مجموعه فرش گودرزی</p>
+    <h1>پنل مدیریت</h1>
 
-      <input
-        id="email"
-        type="email"
-        placeholder="ایمیل"
-        autocomplete="email"
-      >
+    <p>مدیریت مجموعه فرش گودرزی</p>
 
-      <input
-        id="password"
-        type="password"
-        placeholder="رمز عبور"
-        autocomplete="current-password"
-      >
+    <input
+      id="email"
+      type="email"
+      placeholder="ایمیل"
+      autocomplete="email"
+    >
 
-      <button id="loginBtn">ورود</button>
+    <input
+      id="password"
+      type="password"
+      placeholder="رمز عبور"
+      autocomplete="current-password"
+    >
 
-      <small id="loginMessage"></small>
+    <button id="loginBtn">ورود</button>
 
-    </div>
+    <small id="loginMessage"></small>
+
   </div>
+</div>
 
 
-  <!-- ADMIN APP -->
-  <div class="app" id="app">
+<div class="app" id="app">
 
-    <aside>
+  <aside>
 
-      <h2>فرش گودرزی</h2>
-      <p>ADMIN PANEL</p>
+    <h2>فرش گودرزی</h2>
 
-      <button data-view="carpets">
-        فرش‌ها
+    <p>ADMIN PANEL</p>
+
+    <button data-view="carpets">
+      فرش‌ها
+    </button>
+
+    <button data-view="content">
+      اطلاعات سایت
+    </button>
+
+    <button id="logout">
+      خروج
+    </button>
+
+  </aside>
+
+
+  <main>
+
+    <header>
+
+      <div>
+        <h1 id="viewTitle">فرش‌ها</h1>
+
+        <p id="viewSubtitle">
+          مدیریت مجموعه فرش‌های گودرزی
+        </p>
+      </div>
+
+      <button id="new">
+        + افزودن فرش
       </button>
 
-      <button data-view="content">
-        اطلاعات سایت
-      </button>
-
-      <button id="logout">
-        خروج
-      </button>
-
-    </aside>
+    </header>
 
 
-    <main>
+    <section id="carpetsView">
 
-      <header>
+      <section id="list"></section>
 
-        <div>
-          <h1 id="viewTitle">فرش‌ها</h1>
-          <p id="viewSubtitle">
-            مدیریت مجموعه فرش‌های گودرزی
-          </p>
-        </div>
+    </section>
 
-        <button id="new">
-          + افزودن فرش
+
+    <section
+      id="contentView"
+      style="display:none"
+    >
+
+      <div class="content-form">
+
+        <label>
+          درباره مجموعه
+          <textarea id="aboutText" rows="6"></textarea>
+        </label>
+
+        <label>
+          درباره دکتر گودرزی
+          <textarea id="doctorText" rows="6"></textarea>
+        </label>
+
+        <label>
+          شماره تماس
+          <input id="phone" type="text">
+        </label>
+
+        <label>
+          ایمیل
+          <input id="contactEmail" type="email">
+        </label>
+
+        <label>
+          تلگرام
+          <input id="telegram" type="text">
+        </label>
+
+        <label>
+          اینستاگرام
+          <input id="instagram" type="text">
+        </label>
+
+        <button id="saveContent">
+          ذخیره اطلاعات
         </button>
 
-      </header>
+      </div>
+
+    </section>
+
+  </main>
+
+</div>
 
 
-      <!-- CARPETS -->
-      <section id="carpetsView">
+<script type="module">
 
-        <div id="list"></div>
+import { createClient }
+from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 
-      </section>
+window.supabaseClient = createClient(
+  "https://pgeyoytjazxbfebygeld.supabase.co",
+  "sb_publishable_T2HgbIxSKoTjZ52Yefxn4g_3H2Hdv9R"
+);
 
+const script = document.createElement("script");
 
-      <!-- CONTENT -->
-      <section id="contentView" style="display:none">
+script.src = "admin.js";
 
-        <div class="content-form">
+script.onload = () => {
+  console.log("Admin panel loaded");
+};
 
-          <label>
-            درباره مجموعه
-            <textarea id="aboutText" rows="6"></textarea>
-          </label>
+document.body.appendChild(script);
 
-          <label>
-            درباره دکتر گودرزی
-            <textarea id="doctorText" rows="6"></textarea>
-          </label>
-
-          <label>
-            شماره تماس
-            <input id="phone" type="text">
-          </label>
-
-          <label>
-            ایمیل
-            <input id="contactEmail" type="email">
-          </label>
-
-          <label>
-            تلگرام
-            <input id="telegram" type="text">
-          </label>
-
-          <label>
-            اینستاگرام
-            <input id="instagram" type="text">
-          </label>
-
-          <button id="saveContent">
-            ذخیره اطلاعات
-          </button>
-
-        </div>
-
-      </section>
-
-    </main>
-
-  </div>
-
-
-  <script src="admin.js"></script>
+</script>
 
 </body>
 </html>
