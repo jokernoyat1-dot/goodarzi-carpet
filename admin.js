@@ -1,12 +1,10 @@
-const SUPABASE_URL = "https://pgeyoytjazxbfebygeld.supabase.co";
+const SUPABASE_URL =
+  "https://pgeyoytjazxbfebygeld.supabase.co";
 
 const SUPABASE_KEY =
   "sb_publishable_T2HgbIxSKoTjZ52Yefxn4g_3H2Hdv9R";
 
-const client = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
-);
+let accessToken = null;
 
 const login = document.getElementById("login");
 const app = document.getElementById("app");
@@ -14,11 +12,115 @@ const list = document.getElementById("list");
 const message = document.getElementById("loginMessage");
 
 
-async function start() {
+async function api(path, options = {}) {
 
-  const { data } = await client.auth.getSession();
+  const headers = {
+    "apikey": SUPABASE_KEY,
+    "Content-Type": "application/json",
+    ...(options.headers || {})
+  };
 
-  if (data.session) {
+  if (accessToken) {
+    headers.Authorization = "Bearer " + accessToken;
+  }
+
+  const response = await fetch(
+    SUPABASE_URL + path,
+    {
+      ...options,
+      headers
+    }
+  );
+
+  const text = await response.text();
+
+  let data = null;
+
+  try {
+    data = text ? JSON.parse(text) : null;
+  } catch {
+    data = text;
+  }
+
+  if (!response.ok) {
+    throw new Error(
+      data?.message ||
+      data?.error_description ||
+      data?.hint ||
+      "خطای Supabase"
+    );
+  }
+
+  return data;
+}
+
+
+/* LOGIN */
+
+document.getElementById("loginBtn").onclick =
+  async function () {
+
+    const email =
+      document.getElementById("email").value.trim();
+
+    const password =
+      document.getElementById("password").value;
+
+    if (!email || !password) {
+
+      message.textContent =
+        "ایمیل و رمز عبور را وارد کنید.";
+
+      return;
+    }
+
+    message.textContent =
+      "در حال ورود...";
+
+    try {
+
+      const result = await api(
+        "/auth/v1/token?grant_type=password",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            email,
+            password
+          })
+        }
+      );
+
+      accessToken =
+        result.access_token;
+
+      sessionStorage.setItem(
+        "goodarzi_token",
+        accessToken
+      );
+
+      openApp();
+
+    } catch (error) {
+
+      console.error(error);
+
+      message.textContent =
+        "ورود ناموفق بود: " +
+        error.message;
+    }
+  };
+
+
+/* START */
+
+function start() {
+
+  accessToken =
+    sessionStorage.getItem(
+      "goodarzi_token"
+    );
+
+  if (accessToken) {
     openApp();
   }
 }
@@ -27,6 +129,7 @@ async function start() {
 function openApp() {
 
   login.style.display = "none";
+
   app.classList.add("show");
 
   loadCarpets();
@@ -34,155 +137,114 @@ function openApp() {
 }
 
 
-document.getElementById("loginBtn").onclick = async () => {
-
-  const email =
-    document.getElementById("email").value.trim();
-
-  const password =
-    document.getElementById("password").value;
-
-  if (!email || !password) {
-
-    message.textContent =
-      "ایمیل و رمز عبور را وارد کنید.";
-
-    return;
-  }
-
-  message.textContent = "در حال ورود...";
-
-  const { error } =
-    await client.auth.signInWithPassword({
-      email,
-      password
-    });
-
-  if (error) {
-
-    console.error(error);
-
-    message.textContent =
-      "ورود ناموفق بود.";
-
-    return;
-  }
-
-  openApp();
-};
-
+/* LOGOUT */
 
 document.getElementById("logout").onclick =
-  async () => {
+  function () {
 
-    await client.auth.signOut();
+    sessionStorage.removeItem(
+      "goodarzi_token"
+    );
+
+    accessToken = null;
 
     location.reload();
   };
 
 
-/* =========================
-   CARPETS
-========================= */
+/* CARPETS */
 
 async function loadCarpets() {
 
   list.innerHTML =
     "<p>در حال بارگذاری...</p>";
 
-  const { data, error } =
-    await client
-      .from("carpets")
-      .select("*")
-      .order("created_at", {
-        ascending: false
-      });
+  try {
 
-  if (error) {
+    const data = await api(
+      "/rest/v1/carpets?select=*&order=created_at.desc"
+    );
+
+    if (!data || data.length === 0) {
+
+      list.innerHTML = `
+        <div class="item">
+          <div>
+            <b>هنوز فرشی ثبت نشده است.</b>
+            <div class="muted">
+              از دکمه افزودن فرش استفاده کنید.
+            </div>
+          </div>
+        </div>
+      `;
+
+      return;
+    }
+
+    list.innerHTML =
+      data.map(x => `
+
+        <div class="item">
+
+          <div>
+
+            <b>
+              ${safe(x.name || "بدون نام")}
+            </b>
+
+            <div class="muted">
+
+              ${safe(
+                x.price || "برای استعلام"
+              )}
+
+              ·
+
+              ${
+                x.status === "sold"
+                  ? "فروخته شده"
+                  : "موجود"
+              }
+
+            </div>
+
+          </div>
+
+          <div>
+
+            <button
+              onclick="editCarpet('${x.id}')">
+              ویرایش
+            </button>
+
+            <button
+              onclick="deleteCarpet('${x.id}')">
+              حذف
+            </button>
+
+          </div>
+
+        </div>
+
+      `).join("");
+
+  } catch (error) {
 
     console.error(error);
 
     list.innerHTML =
-      "<p>خطا در دریافت فرش‌ها.</p>";
-
-    return;
+      "<p>خطا در دریافت اطلاعات.</p>";
   }
-
-  if (!data || data.length === 0) {
-
-    list.innerHTML = `
-      <div class="item">
-        <div>
-          <b>هنوز فرشی ثبت نشده است.</b>
-
-          <div class="muted">
-            از دکمه افزودن فرش استفاده کنید.
-          </div>
-        </div>
-      </div>
-    `;
-
-    return;
-  }
-
-  list.innerHTML =
-    data.map(x => `
-
-      <div class="item">
-
-        <div>
-
-          <b>
-            ${safe(x.name || "بدون نام")}
-          </b>
-
-          <div class="muted">
-
-            ${safe(
-              x.price || "برای استعلام"
-            )}
-
-            ·
-
-            ${
-              x.status === "sold"
-                ? "فروخته شده"
-                : "موجود"
-            }
-
-          </div>
-
-        </div>
-
-        <div>
-
-          <button
-            onclick="editCarpet('${x.id}')">
-            ویرایش
-          </button>
-
-          <button
-            class="delete"
-            onclick="deleteCarpet('${x.id}')">
-            حذف
-          </button>
-
-        </div>
-
-      </div>
-
-    `).join("");
 }
 
 
-/* =========================
-   ADD
-========================= */
+/* ADD */
 
 document.getElementById("new").onclick =
-  async () => {
+  async function () {
 
-    const name = prompt("نام فرش:");
+    const name =
+      prompt("نام فرش:");
 
     if (!name) return;
 
@@ -192,117 +254,109 @@ document.getElementById("new").onclick =
         "برای استعلام"
       );
 
-    const { error } =
-      await client
-        .from("carpets")
-        .insert({
+    try {
 
-          name: name,
+      await api(
+        "/rest/v1/carpets",
+        {
+          method: "POST",
+          headers: {
+            "Prefer": "return=minimal"
+          },
+          body: JSON.stringify({
+            name,
+            price:
+              price || "برای استعلام",
+            status: "available"
+          })
+        }
+      );
 
-          price:
-            price || "برای استعلام",
+      loadCarpets();
 
-          status:
-            "available"
-        });
-
-    if (error) {
+    } catch (error) {
 
       console.error(error);
 
       alert(
         "افزودن فرش انجام نشد."
       );
-
-      return;
     }
-
-    loadCarpets();
   };
 
 
-/* =========================
-   EDIT
-========================= */
+/* EDIT */
 
 window.editCarpet =
-  async function(id) {
+  async function (id) {
 
-    const { data, error } =
-      await client
-        .from("carpets")
-        .select("*")
-        .eq("id", id)
-        .single();
+    try {
 
-    if (error) {
+      const data =
+        await api(
+          "/rest/v1/carpets?id=eq." +
+          encodeURIComponent(id) +
+          "&select=*"
+        );
 
-      alert(
-        "خطا در دریافت فرش."
+      if (!data.length) return;
+
+      const carpet = data[0];
+
+      const name =
+        prompt(
+          "نام فرش:",
+          carpet.name || ""
+        );
+
+      if (name === null) return;
+
+      const price =
+        prompt(
+          "قیمت:",
+          carpet.price || ""
+        );
+
+      if (price === null) return;
+
+      const status =
+        prompt(
+          "وضعیت: available یا sold",
+          carpet.status || "available"
+        );
+
+      if (status === null) return;
+
+      await api(
+        "/rest/v1/carpets?id=eq." +
+        encodeURIComponent(id),
+        {
+          method: "PATCH",
+          body: JSON.stringify({
+            name,
+            price,
+            status
+          })
+        }
       );
 
-      return;
-    }
+      loadCarpets();
 
-    const name =
-      prompt(
-        "نام فرش:",
-        data.name || ""
-      );
+    } catch (error) {
 
-    if (name === null) return;
-
-    const price =
-      prompt(
-        "قیمت:",
-        data.price || ""
-      );
-
-    if (price === null) return;
-
-    const status =
-      prompt(
-        "وضعیت: available یا sold",
-        data.status || "available"
-      );
-
-    if (status === null) return;
-
-    const { error: updateError } =
-      await client
-        .from("carpets")
-        .update({
-
-          name: name,
-
-          price: price,
-
-          status: status
-
-        })
-        .eq("id", id);
-
-    if (updateError) {
-
-      console.error(updateError);
+      console.error(error);
 
       alert(
         "ویرایش انجام نشد."
       );
-
-      return;
     }
-
-    loadCarpets();
   };
 
 
-/* =========================
-   DELETE
-========================= */
+/* DELETE */
 
 window.deleteCarpet =
-  async function(id) {
+  async function (id) {
 
     if (
       !confirm(
@@ -312,170 +366,166 @@ window.deleteCarpet =
       return;
     }
 
-    const { error } =
-      await client
-        .from("carpets")
-        .delete()
-        .eq("id", id);
+    try {
 
-    if (error) {
+      await api(
+        "/rest/v1/carpets?id=eq." +
+        encodeURIComponent(id),
+        {
+          method: "DELETE"
+        }
+      );
+
+      loadCarpets();
+
+    } catch (error) {
 
       console.error(error);
 
       alert(
         "حذف انجام نشد."
       );
-
-      return;
     }
-
-    loadCarpets();
   };
 
 
-/* =========================
-   SETTINGS
-========================= */
+/* SETTINGS */
 
 async function loadSettings() {
 
-  const { data, error } =
-    await client
-      .from("site_settings")
-      .select("*");
+  try {
 
-  if (error) {
+    const data =
+      await api(
+        "/rest/v1/site_settings?select=*"
+      );
+
+    const settings = {};
+
+    (data || []).forEach(item => {
+      settings[item.key] =
+        item.value;
+    });
+
+    document.getElementById(
+      "aboutText"
+    ).value =
+      settings.about || "";
+
+    document.getElementById(
+      "doctorText"
+    ).value =
+      settings.doctor || "";
+
+    document.getElementById(
+      "phone"
+    ).value =
+      settings.phone || "";
+
+    document.getElementById(
+      "contactEmail"
+    ).value =
+      settings.email || "";
+
+    document.getElementById(
+      "telegram"
+    ).value =
+      settings.telegram || "";
+
+    document.getElementById(
+      "instagram"
+    ).value =
+      settings.instagram || "";
+
+  } catch (error) {
 
     console.error(error);
-
-    return;
   }
-
-  const settings = {};
-
-  (data || []).forEach(item => {
-
-    settings[item.key] =
-      item.value;
-
-  });
-
-  document.getElementById(
-    "aboutText"
-  ).value =
-    settings.about || "";
-
-  document.getElementById(
-    "doctorText"
-  ).value =
-    settings.doctor || "";
-
-  document.getElementById(
-    "phone"
-  ).value =
-    settings.phone || "";
-
-  document.getElementById(
-    "contactEmail"
-  ).value =
-    settings.email || "";
-
-  document.getElementById(
-    "telegram"
-  ).value =
-    settings.telegram || "";
-
-  document.getElementById(
-    "instagram"
-  ).value =
-    settings.instagram || "";
 }
 
 
-/* =========================
-   SAVE SETTINGS
-========================= */
+/* SAVE SETTINGS */
 
 document.getElementById(
   "saveContent"
-).onclick = async () => {
+).onclick =
+  async function () {
 
-  const values = {
+    const values = {
 
-    about:
-      document.getElementById(
-        "aboutText"
-      ).value,
+      about:
+        document.getElementById(
+          "aboutText"
+        ).value,
 
-    doctor:
-      document.getElementById(
-        "doctorText"
-      ).value,
+      doctor:
+        document.getElementById(
+          "doctorText"
+        ).value,
 
-    phone:
-      document.getElementById(
-        "phone"
-      ).value,
+      phone:
+        document.getElementById(
+          "phone"
+        ).value,
 
-    email:
-      document.getElementById(
-        "contactEmail"
-      ).value,
+      email:
+        document.getElementById(
+          "contactEmail"
+        ).value,
 
-    telegram:
-      document.getElementById(
-        "telegram"
-      ).value,
+      telegram:
+        document.getElementById(
+          "telegram"
+        ).value,
 
-    instagram:
-      document.getElementById(
-        "instagram"
-      ).value
-  };
+      instagram:
+        document.getElementById(
+          "instagram"
+        ).value
+    };
 
+    try {
 
-  for (const key in values) {
+      for (const key in values) {
 
-    const { error } =
-      await client
-        .from("site_settings")
-        .upsert(
+        await api(
+          "/rest/v1/site_settings?on_conflict=key",
           {
-            key: key,
-            value: values[key]
-          },
-          {
-            onConflict: "key"
+            method: "POST",
+            headers: {
+              "Prefer":
+                "resolution=merge-duplicates"
+            },
+            body: JSON.stringify({
+              key,
+              value: values[key]
+            })
           }
         );
+      }
 
-    if (error) {
+      alert(
+        "اطلاعات با موفقیت ذخیره شد."
+      );
+
+    } catch (error) {
 
       console.error(error);
 
       alert(
         "ذخیره اطلاعات انجام نشد."
       );
-
-      return;
     }
-  }
-
-  alert(
-    "اطلاعات با موفقیت ذخیره شد."
-  );
-};
+  };
 
 
-/* =========================
-   MENU
-========================= */
+/* MENU */
 
 document
   .querySelectorAll("[data-view]")
   .forEach(button => {
 
-    button.onclick = () => {
+    button.onclick = function () {
 
       const view =
         button.dataset.view;
@@ -514,31 +564,11 @@ document
 function safe(value) {
 
   return String(value)
-
-    .replaceAll(
-      "&",
-      "&amp;"
-    )
-
-    .replaceAll(
-      "<",
-      "&lt;"
-    )
-
-    .replaceAll(
-      ">",
-      "&gt;"
-    )
-
-    .replaceAll(
-      '"',
-      "&quot;"
-    )
-
-    .replaceAll(
-      "'",
-      "&#039;"
-    );
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
 }
 
 
